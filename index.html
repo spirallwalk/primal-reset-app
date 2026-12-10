@@ -40,7 +40,18 @@
     background:radial-gradient(70% 60% at 62% 78%,rgba(255,90,31,var(--glow,.25)),transparent 70%),linear-gradient(#17100c,#0b0b0b);padding:14px 16px 14px}
   .world.dim{--glow:.08}
   .scene{display:flex;align-items:flex-end;justify-content:center;gap:0;height:170px}
-  .scene .man{width:132px;height:160px}
+  .scene .man{width:132px;height:160px;display:flex;align-items:flex-end;justify-content:center}
+  .manimg{max-height:160px;max-width:132px;display:block;filter:drop-shadow(0 6px 6px rgba(0,0,0,.45));transform-origin:50% 100%;animation:manIdle 2.6s ease-in-out infinite;cursor:pointer}
+  .manimg.s6{animation:manIdle 2.6s ease-in-out infinite, manGlow 2.6s ease-in-out infinite}
+  .manimg.jump{animation:manJump .7s cubic-bezier(.3,1.6,.5,1) 1}
+  @keyframes manIdle{0%,100%{transform:translateY(0) scale(1,1) rotate(0)}25%{transform:translateY(0) scale(1.01,.99) rotate(-1.2deg)}50%{transform:translateY(-3px) scale(.985,1.025) rotate(0)}75%{transform:translateY(0) scale(1.01,.99) rotate(1.2deg)}}
+  @keyframes manJump{0%{transform:translateY(0) scale(1,1)}15%{transform:translateY(0) scale(1.08,.9)}45%{transform:translateY(-22px) scale(.95,1.07) rotate(-4deg)}70%{transform:translateY(0) scale(1.06,.94)}100%{transform:translateY(0) scale(1,1)}}
+  @keyframes manGlow{0%,100%{filter:drop-shadow(0 6px 6px rgba(0,0,0,.45)) drop-shadow(0 0 4px rgba(255,190,80,.3))}50%{filter:drop-shadow(0 6px 6px rgba(0,0,0,.45)) drop-shadow(0 0 16px rgba(255,190,80,.85))}}
+  .pop .manimg{max-height:200px;max-width:none;margin:30px auto 8px}
+  @media (prefers-reduced-motion:reduce){.manimg{animation:none!important}}
+  .manrow{display:flex;gap:4px;align-items:flex-end;margin-top:8px} .manrow div{flex:1;text-align:center}
+  .manrow img{height:62px;max-width:100%;object-fit:contain;filter:brightness(0) opacity(.35)} .manrow .got img{filter:none}
+  .manrow small{display:block;font-size:9.5px;color:var(--muted);line-height:1.2;margin-top:3px}
   .scene .man svg,.scene .fire svg{width:100%;height:100%;display:block}
   .scene .fire{width:120px;height:150px}
   .flame{transform-box:fill-box;transform-origin:50% 100%;animation:flick 1.6s ease-in-out infinite}
@@ -459,11 +470,18 @@ function tabbar(){
 }
 function go(t){ tab=t; render(); window.scrollTo(0,0); }
 
+/* 원시인 6단계 모습: 누적 표(누른 횟수)로 강해짐. 그림은 ChatGPT로 만든 img/caveman-1~6.webp */
+const MAN = [ [0,'지친 현대인'],[20,'몽둥이를 든 원시인'],[60,'돌도끼 원시인'],[120,'창을 든 사냥꾼'],[200,'부족의 전사'],[300,'완벽한 원시인'] ];
+const manOf = v => { let i=0; MAN.forEach((m,k)=>{ if(v>=m[0]) i=k; }); return i; };
+function manHtml(v, lit){ const i=manOf(v); return `<img class="manimg ${i===5?'s6':''}" src="img/caveman-${i+1}.webp" alt="${MAN[i][1]}" style="opacity:${lit?1:.75}" onclick="manJump()">`; }
+/* 원시인 깡충: 탭하거나 버튼을 누르면 */
+function manJump(){ const e=document.querySelector('#world .manimg'); if(!e) return; e.classList.remove('jump'); void e.offsetWidth; e.classList.add('jump'); setTimeout(()=>e.classList.remove('jump'),750); }
 function worldHtml(t){
   const all=firedDates().length, st=stageOf(all), lit=fired(t), n66=fireIn66(), next=STAGES[st+1], frac=next? (all-STAGES[st][0])/(next[0]-STAGES[st][0]) : 0;
   return `<div class="world ${lit?'':'dim'}" id="world">
-    <div class="scene"><div class="man">${charSvg(st, lit?1:0.5)}</div><div class="fire">${fireSvg(st, lit, frac)}</div></div>
-    <div class="wname">${STAGES[st][1]}</div>
+    <div class="scene"><div class="man">${manHtml(totalActs(), lit)}</div><div class="fire">${fireSvg(st, lit, frac)}</div></div>
+    <div class="wname">${MAN[manOf(totalActs())][1]}</div>
+    <div class="wsub" style="margin-top:2px">💪 ${manOf(totalActs())+1}단계${MAN[manOf(totalActs())+1]?` · 다음 모습까지 <b>${MAN[manOf(totalActs())+1][0]-totalActs()}표</b>`:' · 최고 단계!'} · 🔥 ${STAGES[st][1]}</div>
     <div class="wsub">${lit?'🔥 오늘 불 켜짐':'버튼 하나면 오늘 불이 켜져요'} · 이번 주 원시인에게 <b>${weekVotes()}표</b> · 버튼 ${weekLit()}/15</div>
     <div class="goal"><div class="bar"><i style="width:${Math.min(100,n66/GOAL*100)}%"></i></div><b>불 피운 날 ${n66} / ${GOAL}일</b></div>
   </div>`;
@@ -554,17 +572,18 @@ function act(bid){
     if(!confirm(`${btn(bid).icon} ${btn(bid).name} 오늘 기록을 취소할까요?`)) return;
     delete S.log[d][bid]; if(!Object.keys(S.log[d]).length) delete S.log[d]; save(); render(); return;
   }
-  const wasLit=fired(d), no=noOf(bid), lv0=no?lvInfo(pressCount(no)).lv:0;
+  const wasLit=fired(d), no=noOf(bid), lv0=no?lvInfo(pressCount(no)).lv:0, man0=manOf(totalActs());
   S.log[d][bid]=1;
   const first=!wasLit && fired(d), back=first && isBack(d), lv1=no?lvInfo(pressCount(no)).lv:0;
   save(); render();
   if(navigator.vibrate) navigator.vibrate(first?[40,50,90]:30);
-  const w=document.getElementById('world'); if(w){ w.classList.add('pulse'); }
+  const w=document.getElementById('world'); if(w){ w.classList.add('pulse'); } manJump();
   const v=`🗳️ 원시인에게 한 표 · 이번 주 ${weekVotes()}표`;
   if(back) toast(`🔥 <b>다시 왔어요</b><br>${v}`);
   else if(first) toast(`🔥 <b>오늘 불이 켜졌어요</b><br>${v}`);
   else toast(v);
   if(first && fireIn66()===GOAL && dayNum(d)<=TOTAL) setTimeout(goalPop, 700);
+  else if(manOf(totalActs())>man0) setTimeout(()=>manPop(manOf(totalActs())), 500);
   else if(lv1>lv0) setTimeout(()=>levelPop(no,lv1), 500);
 }
 function goalPop(){
@@ -575,6 +594,16 @@ function goalPop(){
     <button class="btn">좋아요</button></div>`;
   document.body.appendChild(m); m.querySelector('.btn').onclick=()=>m.remove();
   if(navigator.vibrate) navigator.vibrate([60,40,60,40,60,40,200]);
+}
+function manPop(i){
+  const m=document.createElement('div'); m.className='modal center';
+  m.innerHTML=`<div class="pop"><div class="cap" style="color:var(--or2)">원시인이 강해졌어요</div>
+    <img class="manimg jump" src="img/caveman-${i+1}.webp" alt="" style="height:200px">
+    <h2 style="font-size:24px;font-weight:900;margin-bottom:8px">${i+1}단계 · ${MAN[i][1]}</h2>
+    <p class="muted" style="line-height:1.6;font-size:14px;margin:0 0 16px">원시인에게 ${totalActs()}표를 던졌어요.${MAN[i+1]?`<br>다음 모습까지 ${MAN[i+1][0]-totalActs()}표.`:'<br>완벽한 원시인이 됐어요!'}</p>
+    <button class="btn">좋아요</button></div>`;
+  document.body.appendChild(m); m.querySelector('.btn').onclick=()=>m.remove();
+  if(navigator.vibrate) navigator.vibrate([40,40,40,40,200]);
 }
 function levelPop(no,lv){
   const p=P15.find(x=>x[0]===no), L=lvInfo(pressCount(no)), m=document.createElement('div'); m.className='modal center';
@@ -645,6 +674,8 @@ function viewMe(){
     <div class="kpis"><div class="kpi"><div class="v num">${fireIn66()}</div><div class="k">불 피운 날 / ${GOAL}</div></div>
     <div class="kpi"><div class="v num">${totalActs()}</div><div class="k">원시인에게 던진 표</div></div>
     <div class="kpi"><div class="v num">${weekLit()}</div><div class="k">이번 주 버튼 / 15</div></div></div>`;
+  { const v=totalActs(), cur=manOf(v);
+    h+=`<div class="card"><div class="cap">💪 원시인의 변화 · ${v}표</div><div class="manrow">${MAN.map((m,i)=>`<div class="${i<=cur?'got':''}"><img src="img/caveman-${i+1}.webp" alt=""><small>${i<=cur?m[1]:m[0]+'표'}</small></div>`).join('')}</div></div>`; }
   h+=growthChart();
 
   /* 습관 쌓기 관리 */
@@ -943,7 +974,7 @@ async function testNotify(){
 
 render();
 /* 홈 화면 앱은 다시 열어도 예전 코드가 메모리에 남아 있음 → 새 버전이 올라왔으면 저절로 새로고침 */
-const APPV = 'primal-reset-v24';
+const APPV = 'primal-reset-v25';
 async function checkUpdate(){
   try{ const r=await fetch('sw.js?'+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/CACHE = '([^']+)'/);
     if(m && m[1]!==APPV && sessionStorage.getItem('upd')!==m[1]){ sessionStorage.setItem('upd',m[1]);
