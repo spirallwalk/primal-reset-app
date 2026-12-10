@@ -41,8 +41,8 @@
   .world.dim{--glow:.08}
   .scene{display:flex;align-items:flex-end;justify-content:center;gap:0;height:170px}
   .scene .man{width:132px;height:160px;display:flex;align-items:flex-end;justify-content:center}
-  .manimg{max-height:160px;max-width:132px;display:block;filter:drop-shadow(0 6px 6px rgba(0,0,0,.45));transform-origin:50% 100%;animation:manIdle 2.6s ease-in-out infinite;cursor:pointer}
-  .manimg.s6{animation:manIdle 2.6s ease-in-out infinite, manGlow 2.6s ease-in-out infinite}
+  .manimg{max-height:160px;max-width:132px;display:block;filter:drop-shadow(0 6px 6px rgba(0,0,0,.45));transform-origin:50% 100%;cursor:pointer}
+  .manimg.s6{animation:manGlow 2.6s ease-in-out infinite}
   .manimg.jump{animation:manJump .7s cubic-bezier(.3,1.6,.5,1) 1}
   @keyframes manIdle{0%,100%{transform:translateY(0) scale(1,1) rotate(0)}25%{transform:translateY(0) scale(1.01,.99) rotate(-1.2deg)}50%{transform:translateY(-3px) scale(.985,1.025) rotate(0)}75%{transform:translateY(0) scale(1.01,.99) rotate(1.2deg)}}
   @keyframes manJump{0%{transform:translateY(0) scale(1,1)}15%{transform:translateY(0) scale(1.08,.9)}45%{transform:translateY(-22px) scale(.95,1.07) rotate(-4deg)}70%{transform:translateY(0) scale(1.06,.94)}100%{transform:translateY(0) scale(1,1)}}
@@ -974,7 +974,7 @@ async function testNotify(){
 
 render();
 /* 홈 화면 앱은 다시 열어도 예전 코드가 메모리에 남아 있음 → 새 버전이 올라왔으면 저절로 새로고침 */
-const APPV = 'primal-reset-v25';
+const APPV = 'primal-reset-v26';
 async function checkUpdate(){
   try{ const r=await fetch('sw.js?'+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/CACHE = '([^']+)'/);
     if(m && m[1]!==APPV && sessionStorage.getItem('upd')!==m[1]){ sessionStorage.setItem('upd',m[1]);
