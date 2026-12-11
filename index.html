@@ -393,8 +393,8 @@ const extraActs = () => Object.keys(S.log).reduce((n,d)=>n+Object.keys(S.log[d]|
 const P15 = BTN.map(b=>[b.no,b.icon,SHORT[b.no]||b.name]);
 const noOf = k => (BTN.find(b=>b.id===k)||{}).no;
 function pressCount(no){ let n=0; for(const d in S.log) if(Object.keys(S.log[d]||{}).some(k=>noOf(k)===no)) n++; return n; }   // 그 버튼을 켠 '날' 수
-const LV = [0,2,5,9,14,20,28,38,50,66];   // 켠 날 수 → 레벨 1~10 (66일 내내 켜면 Lv.10)
-function lvInfo(c){ let l=0; LV.forEach((x,i)=>{ if(c>=x) l=i; }); const nx=LV[l+1]; return { lv:l+1, c, next:nx, need:nx?nx-c:0, pct:nx?(c-LV[l])/(nx-LV[l]):1 }; }
+const LV = [0,1,2,5,9,14,20,28,38,50,66];   // 누른 횟수 → 레벨 0~10 (안 누르면 Lv.0, 66일 내내 누르면 Lv.10)
+function lvInfo(c){ let l=0; LV.forEach((x,i)=>{ if(c>=x) l=i; }); const nx=LV[l+1]; return { lv:l, c, next:nx, need:nx?nx-c:0, pct:nx?(c-LV[l])/(nx-LV[l]):1 }; }
 
 const curWeek = () => Math.max(0, Math.floor((dayNum(today())-1)/7));
 function isBack(d){ const y=addDays(d,-1); return !fired(y) && firedDates().some(k=>k<y); }   // 쉬었다가 돌아온 날
@@ -554,7 +554,7 @@ function bindBoard(){
       +`<button class="vopt ${cur===l&&si==='my'?'sel':''}" data-my="${l}"><b>✏️ ${my?esc(my):'직접 쓰기'}</b>${cur===l&&si==='my'?'<small>지금 이걸로 해요</small>':''}</button>`; };
   const m=sheet(`<h3>${b.icon} ${esc(b.name)} <span style="color:var(--or2)">Lv.${L.lv}</span></h3>
     <div class="lvbar"><i style="width:${Math.round(L.pct*100)}%"></i></div>
-    <p class="muted small" style="margin:6px 0 10px">${lv[0]} ${lv[1]} · 지금까지 ${L.c}일 켰어요${L.next?` · 다음 레벨까지 ${L.need}일`:' · 최고 레벨!'}${b.wk?` · <b style="color:var(--or2)">${b.wk}이면 돼요 (이번 주 ${weekDone(b.id)}번)</b>`:''}</p>
+    <p class="muted small" style="margin:6px 0 10px">${lv[0]} ${lv[1]} · 지금까지 ${L.c}번 눌렀어요${L.next?` · 다음 레벨까지 ${L.need}번`:' · 최고 레벨!'}${b.wk?` · <b style="color:var(--or2)">${b.wk}이면 돼요 (이번 주 ${weekDone(b.id)}번)</b>`:''}</p>
     <p class="small" style="line-height:1.55;color:#cfc8c0;margin:0 0 8px">${esc(b.why)}</p>
     <p class="muted" style="font-size:11px;margin:0 0 10px">📖 = 『완벽한 원시인』 독후기 여러 곳에서 확인 · ✏️ = 주인님·앱이 정한 것</p>
     ${sec(1,'📖 원시인 목표')}
@@ -626,7 +626,7 @@ function levelPop(no,lv){
   const p=P15.find(x=>x[0]===no), L=lvInfo(pressCount(no)), m=document.createElement('div'); m.className='modal center';
   m.innerHTML=`<div class="pop"><div class="cap" style="color:var(--or2)">레벨 업</div><div class="it">${p[1]}</div>
     <h2 style="font-size:24px;font-weight:900;margin-bottom:8px">${p[2]} Lv.${lv}</h2>
-    <p class="muted" style="line-height:1.6;font-size:14px;margin:0 0 16px">${L.c}일 켰어요.${L.next?` 다음 레벨까지 ${L.need}일.`:' 최고 레벨이에요!'}<br>원시인에게 던진 표가 ${L.c}표 쌓였어요.</p>
+    <p class="muted" style="line-height:1.6;font-size:14px;margin:0 0 16px">${L.c}번 눌렀어요.${L.next?` 다음 레벨까지 ${L.need}번.`:' 최고 레벨이에요!'}<br>원시인에게 던진 표가 ${L.c}표 쌓였어요.</p>
     <button class="btn">좋아요</button></div>`;
   document.body.appendChild(m); m.querySelector('.btn').onclick=()=>m.remove();
   if(navigator.vibrate) navigator.vibrate([30,40,30,40,120]);
@@ -706,8 +706,8 @@ function viewMe(){
 
   /* 버튼 레벨 */
   const lvs=P15.map(([no,ic,nm])=>({ic,nm,L:lvInfo(pressCount(no))})).sort((a,b)=>b.L.c-a.L.c);
-  h+=`<div class="sec"><h3>원시인 버튼 레벨</h3><span class="muted small">레벨 합계 ${lvs.reduce((n,x)=>n+x.L.lv,0)} / 150</span></div>
-    <div class="card">${lvs.map(x=>`<div class="lvrow"><span class="lvn">${x.ic} ${x.nm}</span><span class="lvbar"><i style="width:${Math.round(x.L.pct*100)}%"></i></span><b>Lv.${x.L.lv}</b><span class="muted small">${x.L.c}일</span></div>`).join('')}</div>`;
+  h+=`<div class="sec"><h3>원시인 버튼 레벨</h3><span class="muted small">모두 ${lvs.reduce((n,x)=>n+x.L.c,0)}번 · 레벨 합계 ${lvs.reduce((n,x)=>n+x.L.lv,0)} / 150</span></div>
+    <div class="card">${lvs.map(x=>`<div class="lvrow"><span class="lvn">${x.ic} ${x.nm}</span><span class="lvbar"><i style="width:${Math.round(x.L.pct*100)}%"></i></span><b>Lv.${x.L.lv}</b><span class="muted small">${x.L.c}번</span></div>`).join('')}</div>`;
 
   /* 66일 */
   let cells=''; for(let i=0;i<TOTAL;i++){ const d=addDays(S.start,i), fut=diff(d,t)<0;
@@ -991,7 +991,7 @@ async function testNotify(){
 
 render();
 /* 홈 화면 앱은 다시 열어도 예전 코드가 메모리에 남아 있음 → 새 버전이 올라왔으면 저절로 새로고침 */
-const APPV = 'primal-reset-v27';
+const APPV = 'primal-reset-v28';
 async function checkUpdate(){
   try{ const r=await fetch('sw.js?'+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/CACHE = '([^']+)'/);
     if(m && m[1]!==APPV && sessionStorage.getItem('upd')!==m[1]){ sessionStorage.setItem('upd',m[1]);
