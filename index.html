@@ -194,7 +194,7 @@
   .pc .pi{font-size:22px;line-height:1.2} .pc .pn{font-size:10.5px;font-weight:800;color:#cfc8c0} .pc .pl{font-size:10px;font-weight:900;color:var(--or2)}
   .pc i{position:absolute;left:0;bottom:0;height:3px;background:var(--or)}
   .lvbar{display:block;height:8px;background:#2a2a2a;border-radius:6px;overflow:hidden} .lvbar i{display:block;height:100%;background:linear-gradient(90deg,var(--or),var(--or2))}
-  .lvrow{display:grid;grid-template-columns:84px 1fr 44px 40px;align-items:center;gap:8px;padding:5px 0;font-size:13px}
+  .lvrow{display:grid;grid-template-columns:84px 1fr 40px 46px;align-items:center;gap:8px;padding:5px 0;font-size:13px}
   .lvrow .lvn{font-weight:800} .lvrow b{color:var(--or2);font-size:12.5px}
   .gx{margin:18px 0 0;padding-top:12px;border-top:1px dashed var(--line);font-weight:800;font-size:13.5px}
   .pc.lw{border-style:dashed;border-color:#6a3418;opacity:.7}
@@ -705,9 +705,9 @@ function viewMe(){
   if(S.recipes.length<3) h+=`<button class="btn ghost" style="margin-bottom:12px" onclick="recipeSheet()">＋ 습관 쌓기 추가 (최대 3개)</button>`;
 
   /* 버튼 레벨 */
-  const lvs=P15.map(([no,ic,nm])=>({ic,nm,L:lvInfo(pressCount(no))})).sort((a,b)=>b.L.c-a.L.c), top=Math.max(1,lvs[0].L.c);   // 게이지 = 제일 많이 누른 버튼 대비 누른 횟수
+  const lvs=P15.map(([no,ic,nm])=>({ic,nm,L:lvInfo(pressCount(no))})).sort((a,b)=>b.L.c-a.L.c);   // 게이지 = 66번 중 누른 횟수
   h+=`<div class="sec"><h3>원시인 버튼 레벨</h3><span class="muted small">모두 ${lvs.reduce((n,x)=>n+x.L.c,0)}번 · 레벨 합계 ${lvs.reduce((n,x)=>n+x.L.lv,0)} / 150</span></div>
-    <div class="card">${lvs.map(x=>`<div class="lvrow"><span class="lvn">${x.ic} ${x.nm}</span><span class="lvbar"><i style="width:${Math.round(x.L.c/top*100)}%"></i></span><b>Lv.${x.L.lv}</b><span class="muted small">${x.L.c}번</span></div>`).join('')}</div>`;
+    <div class="card">${lvs.map(x=>`<div class="lvrow"><span class="lvn">${x.ic} ${x.nm}</span><span class="lvbar"><i style="width:${Math.min(100,Math.round(x.L.c/TOTAL*100))}%"></i></span><b>Lv.${x.L.lv}</b><span class="muted small">${x.L.c}/${TOTAL}</span></div>`).join('')}</div>`;
 
   /* 66일 */
   let cells=''; for(let i=0;i<TOTAL;i++){ const d=addDays(S.start,i), fut=diff(d,t)<0;
@@ -991,7 +991,7 @@ async function testNotify(){
 
 render();
 /* 홈 화면 앱은 다시 열어도 예전 코드가 메모리에 남아 있음 → 새 버전이 올라왔으면 저절로 새로고침 */
-const APPV = 'primal-reset-v29';
+const APPV = 'primal-reset-v30';
 async function checkUpdate(){
   try{ const r=await fetch('sw.js?'+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/CACHE = '([^']+)'/);
     if(m && m[1]!==APPV && sessionStorage.getItem('upd')!==m[1]){ sessionStorage.setItem('upd',m[1]);
