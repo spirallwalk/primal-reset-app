@@ -1,5 +1,5 @@
 // 오프라인에서도 열리도록 앱 파일을 캐시합니다.
-const CACHE = 'primal-reset-v26';
+const CACHE = 'primal-reset-v27';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icon-180.png', './icon-192.png', './icon-512.png', './img/caveman-1.webp', './img/caveman-2.webp', './img/caveman-3.webp', './img/caveman-4.webp', './img/caveman-5.webp', './img/caveman-6.webp'];
 
 self.addEventListener('install', e => {

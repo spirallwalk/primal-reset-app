@@ -32,6 +32,9 @@
 
   /* 상단 */
   .top{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:12px}
+  .dnav{display:flex;gap:6px} .dnav button{width:40px;height:40px;border-radius:12px;background:var(--card);border:1px solid var(--line);color:var(--text);font-size:22px;font-weight:900;line-height:1}
+  .dnav button:disabled{opacity:.25} .pastbar{border-color:var(--or)!important;background:rgba(255,90,31,.12)!important;text-align:left;width:100%}
+  .bc.td::after{content:'✓';position:absolute;top:6px;right:8px;font-size:13px;font-weight:900;color:var(--or2)}
   .dayt{font-size:34px;line-height:1}
   .dayt span{font-size:16px;color:var(--muted);margin-left:3px}
 
@@ -214,7 +217,7 @@
   .bc .bs{font-size:10px;line-height:1.3;color:#8a8279;text-align:center;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:26px;padding:0 2px}
   .bc .bl{font-size:9.5px;font-weight:900;color:#8a8279}
   .bc i{position:absolute;left:0;bottom:0;height:3px;background:#5a3418}
-  .bc.on{border-color:#6a3418;background:rgba(255,90,31,.07)} .bc.on .bl,.bc.td .bl{color:var(--or2)} .bc.on i{background:var(--or)}
+  .bc.on{border-color:#3a2a20;background:rgba(255,90,31,.03)} .bc.on .bl,.bc.td .bl{color:var(--or2)} .bc.on i{background:var(--or)}
   .bc.td{border-color:var(--or);background:rgba(255,90,31,.2);box-shadow:0 0 14px rgba(255,90,31,.3)} .bc.td i{background:var(--or2)} .bc.td .bs{color:#e0b9a0}
   .bc.lw{border-style:dashed;border-color:#6a3418}
   .rstrip{display:flex;flex-direction:column;gap:6px;margin:10px 0 2px}
@@ -454,7 +457,16 @@ function fireSvg(st, lit, frac=0){
 
 /* ---------- 화면 ---------- */
 const $app = document.getElementById('app');
+/* 보고 있는 날: null = 오늘. ‹ › 로 지난 날에 가서 못 누른 버튼을 기록할 수 있음 */
+let viewD=null, lastDay=null;
+const curDay = () => (viewD && viewD<today()) ? viewD : today();
+function shiftDay(k){ const t=today(), first=S.start<t? S.start : addDays(t,-6); let d=addDays(curDay(),k); if(d>t) d=t; if(d<first) d=first; viewD = d===t? null : d; render(); }
+const dayLabel = d => { const t=today(); return d===t?'오늘': d===addDays(t,-1)?'어제': d===addDays(t,-2)?'그저께' : `${+d.slice(5,7)}월 ${+d.slice(8)}일`; };
+/* 날짜가 바뀌면(앱을 켜 둔 채 자정·새벽을 넘겨도) 판을 새로 그림 */
+function dayCheck(){ if(!S || !S.start) return; const t=today(); if(lastDay && lastDay!==t){ viewD=null; render(); } lastDay=t; }
+setInterval(dayCheck, 30000); window.addEventListener('pageshow', dayCheck); window.addEventListener('focus', dayCheck);
 function render(){
+  lastDay=today();
   if(ob){ renderOb(); return; }
   if(!S){ startOb(migrateInfo()); return; }
   let h='<div class="wrap">';
@@ -468,7 +480,7 @@ function tabbar(){
   const T=[['today','🔥','오늘'],['me','📈','나의 변화'],['set','⚙️','설정']];
   return `<nav class="tabbar"><div class="in">${T.map(([k,e,n])=>`<button class="tab ${tab===k?'on':''}" onclick="go('${k}')"><span class="e">${e}</span>${n}</button>`).join('')}</div></nav>`;
 }
-function go(t){ tab=t; render(); window.scrollTo(0,0); }
+function go(t){ tab=t; viewD=null; render(); window.scrollTo(0,0); }
 
 /* 원시인 6단계 모습: 누적 표(누른 횟수)로 강해짐. 그림은 ChatGPT로 만든 img/caveman-1~6.webp */
 const MAN = [ [0,'지친 현대인'],[20,'몽둥이를 든 원시인'],[60,'돌도끼 원시인'],[120,'창을 든 사냥꾼'],[200,'부족의 전사'],[300,'완벽한 원시인'] ];
@@ -487,13 +499,17 @@ function worldHtml(t){
   </div>`;
 }
 function viewToday(){
-  const t=today(), n=dayNum(t), lit=fired(t);
-  let h=`<div class="top"><div><div class="cap">${t.slice(5).replace('-','월 ')}일</div><div class="dayt num">DAY ${Math.min(n,TOTAL)}<span>/ ${TOTAL}</span></div></div></div>`;
-  h+=worldHtml(t);
+  const t=curDay(), past=t!==today(), n=dayNum(t), lit=fired(t);
+  const canBack = t > (S.start<today()? S.start : addDays(today(),-6));
+  let h=`<div class="top"><div><div class="cap">${t.slice(5).replace('-','월 ')}일${/일$/.test(dayLabel(t))?'':' · '+dayLabel(t)}</div><div class="dayt num">DAY ${Math.min(n,TOTAL)}<span>/ ${TOTAL}</span></div></div>
+    <div class="dnav"><button onclick="shiftDay(-1)" ${canBack?'':'disabled'} aria-label="전날">‹</button><button onclick="shiftDay(1)" ${past?'':'disabled'} aria-label="다음 날">›</button></div></div>`;
+  if(past) h+=`<button class="note1 pastbar" onclick="viewD=null;render()">📅 <b>${dayLabel(t)}</b> 기록을 고치는 중이에요. 못 누른 버튼을 눌러 주세요. <b>오늘로 ›</b></button>`;
+  else h+=worldHtml(t);
 
   /* 알림 줄은 하나만 */
   const last=lastFiredBefore(t), gap=last? diff(last,t)-1 : 0, easy=easiestRecipe(), w=Math.floor((n-1)/7);
-  if(n>TOTAL) h+=`<button class="note1" onclick="newChapter()">🎉 66일 완주! 레벨·카드는 그대로, <b>다음 66일 시작 ›</b></button>`;
+  if(past){}
+  else if(n>TOTAL) h+=`<button class="note1" onclick="newChapter()">🎉 66일 완주! 레벨·카드는 그대로, <b>다음 66일 시작 ›</b></button>`;
   else if(!lit && last && gap===1) h+=`<div class="note1">어제는 쉬었어요. <b>두 번 연속은 안 놓쳐요.</b> 2분 버전 하나면 돼요.</div>`;
   else if(!lit && last && gap>=2) h+=`<div class="note1">${gap}일 쉬었어요. 괜찮아요. 다시 시작은 <b>2분 버전 하나</b>로 충분해요.${S.recipes.some(r=>lvOf(r.bid))?' <button class="lk" onclick="shrinkAll()">습관 쌓기를 2분 버전으로 ›</button>':''}</div>`;
   else if(w>=1 && (S.seenWeek||0)<w && n<=TOTAL+7) h+=`<button class="note1" onclick="S.seenWeek=${w};save();go('me')">📈 지난주 돌아보기 <b>›</b></button>`;
@@ -505,7 +521,7 @@ function viewToday(){
   /* 15개 버튼 판 (책의 레벨 순서) */
   h+=boardHtml(t);
 
-  if(isEvening() || S.mood[t]) h+=moodHtml(t);
+  if(!past && (isEvening() || S.mood[t])) h+=moodHtml(t);
 
   return h;
 }
@@ -521,7 +537,7 @@ function boardHtml(t){
   return `<div class="board">${LEVELS.map(([lv,nm,nos])=>`<div class="lh">${lv} · ${nm}</div><div class="brow c${nos.length}">${nos.map(no=>{
       const b=BTN.find(x=>x.no===no), td=did(t,b.id), wk=litIn(b.id,ws,t), lw=lwr&&litIn(b.id,lwr[0],lwr[1]), L=lvInfo(pressCount(no));
       return `<button class="bc ${td?'td':wk?'on':lw?'lw':''}" data-bb="${b.id}"><span class="bi">${td?'🔥':b.icon}</span><span class="bn">${SHORT[no]||b.name}${rec.includes(b.id)?' ⭐':''}</span><span class="bs">${lvOf(b.id)?'📖 ':'⏱ '}${esc(stepOf(b.id)[0])}${b.wk?`<br><b style="color:var(--or2)">이번 주 ${weekDone(b.id)}번 · ${b.wk}</b>`:''}</span><span class="bl">Lv.${L.lv}</span><i style="width:${Math.round(L.pct*100)}%"></i></button>`; }).join('')}</div>`).join('')}
-    <div class="muted small" style="text-align:center;margin-top:8px">탭하면 기록 · 꾹 누르면 할 것 고르기·타이머 · ⭐ 습관 쌓기${lwr?' · 점선 = 지난주엔 켰던 버튼':''}</div></div>`;
+    <div class="muted small" style="text-align:center;margin-top:8px">${t===today()?'':'📅 '+dayLabel(t)+' 기록 · '}탭하면 기록 · 꾹 누르면 할 것 고르기·타이머 · ⭐ 습관 쌓기${lwr?' · 점선 = 지난주엔 켰던 버튼':''}</div></div>`;
 }
 function bindBoard(){
   document.querySelectorAll('#app [data-bb]').forEach(el=>{ let tm=0, long=false;
@@ -531,7 +547,7 @@ function bindBoard(){
     el.addEventListener('contextmenu',e=>e.preventDefault());
   });
 }function btnSheet(no){
-  const b=BTN.find(x=>x.no===no), L=lvInfo(pressCount(no)), t=today(), d=did(t,b.id), cur=lvOf(b.id), lv=LEVELS.find(x=>x[2].includes(no));
+  const b=BTN.find(x=>x.no===no), L=lvInfo(pressCount(no)), t=curDay(), d=did(t,b.id), cur=lvOf(b.id), lv=LEVELS.find(x=>x[2].includes(no));
   const ch=(S.ch||{}), selIdx=l=>{ const c=ch[b.id+l]; return typeof c==='string'&&c? 'my' : Math.min(+c||0,b.opts[l].length-1); };
   const sec=(l,tag)=>{ const si=selIdx(l), my=typeof ch[b.id+l]==='string'&&ch[b.id+l];
     return `<div class="vt2">${tag}</div>`+b.opts[l].map((o,i)=>`<button class="vopt ${cur===l&&si===i?'sel':''}" data-o="${l}:${i}"><b>${o[2]==='b'?'📖 ':'✏️ '}${esc(o[0])}</b>${cur===l&&si===i?'<small>지금 이걸로 해요</small>':''}</button>`).join('')
@@ -544,7 +560,7 @@ function bindBoard(){
     ${sec(1,'📖 원시인 목표')}
     ${sec(0,'⏱ 쉬운 버전 · 『아주 작은 습관의 힘』 2분 규칙')}
     ${stepOf(b.id)[1]>=15?`<button class="btn ghost" style="margin-top:6px" data-tm="1">⏱ ${optLabel(stepOf(b.id)[1])} 타이머로 하기</button>`:''}
-    <button class="btn" style="margin-top:8px" data-k="1">${d?'✓ 오늘 했어요 (누르면 취소)':'했어요 🔥'}</button>`);
+    <button class="btn" style="margin-top:8px" data-k="1">${d?`✓ ${dayLabel(t)} 했어요 (누르면 취소)`:(t===today()?'했어요 🔥':`${dayLabel(t)} 했어요 🔥`)}</button>`);
   const pick=(l,v)=>{ S.ch=S.ch||{}; S.ch[b.id+l]=v; const up=l!==cur; S.lv[b.id]=l; save(); render(); m.remove(); btnSheet(no);
     if(up) toast(l?'📖 원시인 목표로 바꿨어요.':'⏱ 쉬운 버전으로 바꿨어요. 작게라도 매일이 이겨요.'); };
   m.querySelectorAll('[data-o]').forEach(e=>e.onclick=()=>{ const [l,i]=e.dataset.o.split(':').map(Number); pick(l,i); });
@@ -567,9 +583,9 @@ function moreFor(t){
 
 /* ---------- 기록 ---------- */
 function act(bid){
-  const d=today(); S.log[d]=S.log[d]||{};
+  const d=curDay(), past=d!==today(); S.log[d]=S.log[d]||{};
   if(S.log[d][bid]){
-    if(!confirm(`${btn(bid).icon} ${btn(bid).name} 오늘 기록을 취소할까요?`)) return;
+    if(!confirm(`${btn(bid).icon} ${btn(bid).name} ${dayLabel(d)} 기록을 취소할까요?`)) return;
     delete S.log[d][bid]; if(!Object.keys(S.log[d]).length) delete S.log[d]; save(); render(); return;
   }
   const wasLit=fired(d), no=noOf(bid), lv0=no?lvInfo(pressCount(no)).lv:0, man0=manOf(totalActs());
@@ -579,7 +595,8 @@ function act(bid){
   if(navigator.vibrate) navigator.vibrate(first?[40,50,90]:30);
   const w=document.getElementById('world'); if(w){ w.classList.add('pulse'); } manJump();
   const v=`🗳️ 원시인에게 한 표 · 이번 주 ${weekVotes()}표`;
-  if(back) toast(`🔥 <b>다시 왔어요</b><br>${v}`);
+  if(past) toast(`📅 <b>${dayLabel(d)}</b> 기록에 넣었어요${first?' · 그날 불이 켜졌어요 🔥':''}<br>${v}`);
+  else if(back) toast(`🔥 <b>다시 왔어요</b><br>${v}`);
   else if(first) toast(`🔥 <b>오늘 불이 켜졌어요</b><br>${v}`);
   else toast(v);
   if(first && fireIn66()===GOAL && dayNum(d)<=TOTAL) setTimeout(goalPop, 700);
@@ -974,7 +991,7 @@ async function testNotify(){
 
 render();
 /* 홈 화면 앱은 다시 열어도 예전 코드가 메모리에 남아 있음 → 새 버전이 올라왔으면 저절로 새로고침 */
-const APPV = 'primal-reset-v26';
+const APPV = 'primal-reset-v27';
 async function checkUpdate(){
   try{ const r=await fetch('sw.js?'+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/CACHE = '([^']+)'/);
     if(m && m[1]!==APPV && sessionStorage.getItem('upd')!==m[1]){ sessionStorage.setItem('upd',m[1]);
