@@ -34,6 +34,7 @@
   .top{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:12px}
   .dnav{display:flex;gap:6px} .dnav button{width:40px;height:40px;border-radius:12px;background:var(--card);border:1px solid var(--line);color:var(--text);font-size:22px;font-weight:900;line-height:1}
   .dnav button:disabled{opacity:.25} .pastbar{border-color:var(--or)!important;background:rgba(255,90,31,.12)!important;text-align:left;width:100%}
+  .bc .x2{font-style:normal;font-size:12px;font-weight:900;color:var(--or2);margin-left:1px;vertical-align:top}
   .bc.td::after{content:'✓';position:absolute;top:6px;right:8px;font-size:13px;font-weight:900;color:var(--or2)}
   .dayt{font-size:34px;line-height:1}
   .dayt span{font-size:16px;color:var(--muted);margin-left:3px}
@@ -377,22 +378,26 @@ const lvOf = bid => Math.min((S.lv||{})[bid]||0, btn(bid).steps.length-1);
 const stepOf = bid => { const b=btn(bid), l=lvOf(bid); if(!b.opts) return b.steps[l]; const c=(S.ch||{})[bid+l];
   if(typeof c==='string' && c) return [c,0,'m']; return b.opts[l][Math.min(+c||0, b.opts[l].length-1)]; };
 /* 4일마다·주 1~3번 버튼: 이번 주 몇 번 했는지 */
-function weekDone(bid){ const [ws]=weekRange(curWeek()); return doneCount(bid, ws, today()); }
+function weekDone(bid){ const [ws]=weekRange(curWeek()); let n=0; for(let d=ws; d<=today(); d=addDays(d,1)) n+=cnt(d,bid); return n; }
 const isEvening = () => { const h=new Date().getHours(); return h>=18 || h<dayStartH(); };
 
 /* 불: 그날 버튼을 하나라도 했으면 불이 켜진 날 */
 const did = (d,bid) => !!(S.log[d]||{})[bid];
+/* 한 버튼은 하루 최대 MAXP번 (예: 아침 독서 + 저녁 일기). 기록 값 = 그날 누른 횟수 (옛 기록의 1/true = 1번) */
+const MAXP = 2;
+const cnt = (d,bid) => { const v=(S.log[d]||{})[bid]; return v? (+v>1? Math.min(+v,MAXP) : 1) : 0; };
 const isPrimal = k => BTN.some(b=>b.id===k);
 const pkeys = d => Object.keys(S.log[d]||{}).filter(isPrimal);
 const fired = d => pkeys(d).length>0;
+const pcount = d => pkeys(d).reduce((n,k)=>n+cnt(d,k),0);   // 그날 누른 원시인 버튼 횟수
 const firedDates = () => Object.keys(S.log).filter(fired).sort();
 function fireIn66(){ let n=0; const t=today(); for(let i=0;i<TOTAL;i++){ const d=addDays(S.start,i); if(diff(d,t)<0) break; if(fired(d)) n++; } return n; }
-const totalActs = () => Object.keys(S.log).reduce((n,d)=>n+pkeys(d).length,0);
+const totalActs = () => Object.keys(S.log).reduce((n,d)=>n+pcount(d),0);
 const extraActs = () => Object.keys(S.log).reduce((n,d)=>n+Object.keys(S.log[d]||{}).length-pkeys(d).length,0);
 /* 『완벽한 원시인』 15개 버튼 — 버튼 지도·레벨의 단위 (BTN의 no) */
 const P15 = BTN.map(b=>[b.no,b.icon,SHORT[b.no]||b.name]);
 const noOf = k => (BTN.find(b=>b.id===k)||{}).no;
-function pressCount(no){ let n=0; for(const d in S.log) if(Object.keys(S.log[d]||{}).some(k=>noOf(k)===no)) n++; return n; }   // 그 버튼을 켠 '날' 수
+function pressCount(no){ let n=0; for(const d in S.log) Object.keys(S.log[d]||{}).forEach(k=>{ if(noOf(k)===no) n+=cnt(d,k); }); return n; }   // 그 버튼을 누른 횟수 (하루 최대 MAXP)
 const LV = [0,1,2,5,9,14,20,28,38,50,66];   // 누른 횟수 → 레벨 0~10 (안 누르면 Lv.0, 66일 내내 누르면 Lv.10)
 /* 버튼별 66일 목표 횟수: 근력은 4일마다 한 번(66일 ≈ 16번), 고강도는 주 2번 정도(≈ 20번), 나머지는 매일(66번) */
 const GOALN = {8:16, 9:20};
@@ -535,7 +540,7 @@ function viewToday(){
 }
 let drawerOpen=false;
 /* 정체성(『아주 작은 습관의 힘』): 버튼 하나 = 내가 될 원시인에게 던지는 한 표 */
-function weekVotes(){ const [ws]=weekRange(curWeek()), t=today(); let n=0; for(let d=ws; d<=t; d=addDays(d,1)) n+=pkeys(d).length; return n; }
+function weekVotes(){ const [ws]=weekRange(curWeek()), t=today(); let n=0; for(let d=ws; d<=t; d=addDays(d,1)) n+=pcount(d); return n; }
 /* 이번 주에 켠 책 버튼 수 */
 function weekLit(){ const [ws]=weekRange(curWeek()), t=today(), nos=new Set(); for(let d=ws; d<=t; d=addDays(d,1)) pkeys(d).forEach(k=>{ const no=noOf(k); if(no) nos.add(no); }); return nos.size; }
 /* 15개 버튼 판: 탭 = 기록, 꾹 = 자세히. 오늘 한 것 = 불, 이번 주 한 것 = 밝게, 지난주만 = 점선 */
@@ -544,8 +549,8 @@ function boardHtml(t){
   const litIn=(id,a,b)=>{ for(let d=a; d<=b; d=addDays(d,1)) if(did(d,id)) return true; return false; };
   return `<div class="board">${LEVELS.map(([lv,nm,nos])=>`<div class="lh">${lv} · ${nm}</div><div class="brow c${nos.length}">${nos.map(no=>{
       const b=BTN.find(x=>x.no===no), td=did(t,b.id), wk=litIn(b.id,ws,t), lw=lwr&&litIn(b.id,lwr[0],lwr[1]), L=lvNo(no);
-      return `<button class="bc ${td?'td':wk?'on':lw?'lw':''}" data-bb="${b.id}"><span class="bi">${td?'🔥':b.icon}</span><span class="bn">${SHORT[no]||b.name}${rec.includes(b.id)?' ⭐':''}</span><span class="bs">${lvOf(b.id)?'📖 ':'⏱ '}${esc(stepOf(b.id)[0])}${b.wk?`<br><b style="color:var(--or2)">이번 주 ${weekDone(b.id)}번 · ${b.wk}</b>`:''}</span><span class="bl">Lv.${L.lv}</span><i style="width:${Math.round(L.pct*100)}%"></i></button>`; }).join('')}</div>`).join('')}
-    <div class="muted small" style="text-align:center;margin-top:8px">${t===today()?'':'📅 '+dayLabel(t)+' 기록 · '}탭하면 기록 · 꾹 누르면 할 것 고르기·타이머 · ⭐ 습관 쌓기${lwr?' · 점선 = 지난주엔 켰던 버튼':''}</div></div>`;
+      return `<button class="bc ${td?'td':wk?'on':lw?'lw':''}" data-bb="${b.id}"><span class="bi">${td?'🔥':b.icon}${cnt(t,b.id)>1?'<em class="x2">×'+cnt(t,b.id)+'</em>':''}</span><span class="bn">${SHORT[no]||b.name}${rec.includes(b.id)?' ⭐':''}</span><span class="bs">${lvOf(b.id)?'📖 ':'⏱ '}${esc(stepOf(b.id)[0])}${b.wk?`<br><b style="color:var(--or2)">이번 주 ${weekDone(b.id)}번 · ${b.wk}</b>`:''}</span><span class="bl">Lv.${L.lv}</span><i style="width:${Math.round(L.pct*100)}%"></i></button>`; }).join('')}</div>`).join('')}
+    <div class="muted small" style="text-align:center;margin-top:8px">${t===today()?'':'📅 '+dayLabel(t)+' 기록 · '}탭하면 기록 (하루 2번까지) · 꾹 누르면 할 것 고르기·타이머 · ⭐ 습관 쌓기${lwr?' · 점선 = 지난주엔 켰던 버튼':''}</div></div>`;
 }
 function bindBoard(){
   document.querySelectorAll('#app [data-bb]').forEach(el=>{ let tm=0, long=false;
@@ -568,13 +573,15 @@ function bindBoard(){
     ${sec(1,'📖 원시인 목표')}
     ${sec(0,'⏱ 쉬운 버전 · 『아주 작은 습관의 힘』 2분 규칙')}
     ${stepOf(b.id)[1]>=15?`<button class="btn ghost" style="margin-top:6px" data-tm="1">⏱ ${optLabel(stepOf(b.id)[1])} 타이머로 하기</button>`:''}
-    <button class="btn" style="margin-top:8px" data-k="1">${d?`✓ ${dayLabel(t)} 했어요 (누르면 취소)`:(t===today()?'했어요 🔥':`${dayLabel(t)} 했어요 🔥`)}</button>`);
+    ${cnt(t,b.id)<MAXP?`<button class="btn" style="margin-top:8px" data-k="1">${d?`한 번 더 했어요 🔥 (${dayLabel(t)} ${cnt(t,b.id)}번째 → ${cnt(t,b.id)+1}번째)`:(t===today()?'했어요 🔥':`${dayLabel(t)} 했어요 🔥`)}</button>`:`<div class="muted small" style="text-align:center;margin-top:10px">✓ ${dayLabel(t)} ${MAXP}번 다 했어요</div>`}
+    ${d?`<button class="btn ghost" style="margin-top:6px" data-un="1">${dayLabel(t)} 기록 지우기 (${cnt(t,b.id)}번)</button>`:''}`);
   const pick=(l,v)=>{ S.ch=S.ch||{}; S.ch[b.id+l]=v; const up=l!==cur; S.lv[b.id]=l; save(); render(); m.remove(); btnSheet(no);
     if(up) toast(l?'📖 원시인 목표로 바꿨어요.':'⏱ 쉬운 버전으로 바꿨어요. 작게라도 매일이 이겨요.'); };
   m.querySelectorAll('[data-o]').forEach(e=>e.onclick=()=>{ const [l,i]=e.dataset.o.split(':').map(Number); pick(l,i); });
   m.querySelectorAll('[data-my]').forEach(e=>e.onclick=()=>{ const l=+e.dataset.my, old=(S.ch||{})[b.id+l]; const v=prompt('무엇을 할까요? (짧게)', typeof old==='string'?old:''); if(v&&v.trim()) pick(l, v.trim().slice(0,30)); });
   const tm=m.querySelector('[data-tm]'); if(tm) tm.onclick=()=>{ m.remove(); timerFor(b.id); };
-  m.querySelector('[data-k]').onclick=()=>{ m.remove(); act(b.id); };
+  const kb=m.querySelector('[data-k]'); if(kb) kb.onclick=()=>{ m.remove(); act(b.id); };
+  const ub=m.querySelector('[data-un]'); if(ub) ub.onclick=()=>{ if(!confirm('이 버튼 기록을 지울까요?')) return; m.remove(); unact(b.id); };
 }
 function easiestRecipe(){ return S.recipes.slice().sort((a,b)=>lvOf(a.bid)-lvOf(b.bid) || allItems().indexOf(btn(a.bid))-allItems().indexOf(btn(b.bid)))[0]; }
 function hash(s){ let h=2166136261; for(const c of s){ h^=c.charCodeAt(0); h=Math.imul(h,16777619); } return (h>>>0)/4294967295; }
@@ -590,14 +597,16 @@ function moreFor(t){
 }
 
 /* ---------- 기록 ---------- */
+function unact(bid){ const d=curDay(); if(!S.log[d]) return; delete S.log[d][bid]; if(!Object.keys(S.log[d]).length) delete S.log[d]; save(); render(); toast('기록을 지웠어요'); }
 function act(bid){
   const d=curDay(), past=d!==today(); S.log[d]=S.log[d]||{};
-  if(S.log[d][bid]){
-    if(!confirm(`${btn(bid).icon} ${btn(bid).name} ${dayLabel(d)} 기록을 취소할까요?`)) return;
-    delete S.log[d][bid]; if(!Object.keys(S.log[d]).length) delete S.log[d]; save(); render(); return;
+  const c0=cnt(d,bid);
+  if(c0>=MAXP){
+    if(!confirm(`${btn(bid).icon} ${btn(bid).name} ${dayLabel(d)} ${c0}번 기록을 지울까요?`)) return;
+    unact(bid); return;
   }
   const wasLit=fired(d), no=noOf(bid), lv0=no?lvNo(no).lv:0, man0=manOf(totalActs());
-  S.log[d][bid]=1;
+  S.log[d][bid]=c0+1;
   const first=!wasLit && fired(d), back=first && isBack(d), lv1=no?lvNo(no).lv:0;
   save(); render();
   if(navigator.vibrate) navigator.vibrate(first?[40,50,90]:30);
@@ -606,6 +615,7 @@ function act(bid){
   if(past) toast(`📅 <b>${dayLabel(d)}</b> 기록에 넣었어요${first?' · 그날 불이 켜졌어요 🔥':''}<br>${v}`);
   else if(back) toast(`🔥 <b>다시 왔어요</b><br>${v}`);
   else if(first) toast(`🔥 <b>오늘 불이 켜졌어요</b><br>${v}`);
+  else if(c0) toast(`🔥🔥 <b>오늘 두 번째!</b> 한 번 더 누르면 기록을 지울 수 있어요<br>${v}`);
   else toast(v);
   if(first && fireIn66()===GOAL && dayNum(d)<=TOTAL) setTimeout(goalPop, 700);
   else if(manOf(totalActs())>man0) setTimeout(()=>manPop(manOf(totalActs())), 500);
@@ -663,7 +673,7 @@ function moodDelta(bid){
 function weekRange(w){ const s=addDays(S.start,w*7), e=addDays(s,6), t=today(); return [s, diff(e,t)<0? t : e]; }
 function weekStats(w){
   const [s,e]=weekRange(w); let f=0, a=0; const m=[];
-  for(let d=s; d<=e; d=addDays(d,1)){ if(fired(d)) f++; a+=pkeys(d).length; if(S.mood[d]) m.push(S.mood[d]); }
+  for(let d=s; d<=e; d=addDays(d,1)){ if(fired(d)) f++; a+=pcount(d); if(S.mood[d]) m.push(S.mood[d]); }
   return { f, a, m: m.length? avg(m) : null, days: diff(s,e)+1 };
 }
 /* 주별 성장 그래프: 막대 = 그 주에 켠 원시인 버튼 수(15개 중), 점선 = 저녁 기분 평균 */
@@ -999,7 +1009,7 @@ async function testNotify(){
 
 render();
 /* 홈 화면 앱은 다시 열어도 예전 코드가 메모리에 남아 있음 → 새 버전이 올라왔으면 저절로 새로고침 */
-const APPV = 'primal-reset-v31';
+const APPV = 'primal-reset-v32';
 async function checkUpdate(){
   try{ const r=await fetch('sw.js?'+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/CACHE = '([^']+)'/);
     if(m && m[1]!==APPV && sessionStorage.getItem('upd')!==m[1]){ sessionStorage.setItem('upd',m[1]);
