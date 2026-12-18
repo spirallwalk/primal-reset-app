@@ -383,8 +383,8 @@ const isEvening = () => { const h=new Date().getHours(); return h>=18 || h<daySt
 
 /* 불: 그날 버튼을 하나라도 했으면 불이 켜진 날 */
 const did = (d,bid) => !!(S.log[d]||{})[bid];
-/* 한 버튼은 하루 최대 MAXP번 (예: 아침 독서 + 저녁 일기). 기록 값 = 그날 누른 횟수 (옛 기록의 1/true = 1번) */
-const MAXP = 2;
+/* 한 버튼 안에서 한 것 여러 개를 기록 (예: 근력 = 푸쉬업 20개 + 플랭크 1분). 기록 값 = 그날 한 것 개수, S.it[d][bid] = 한 것 이름들 */
+const MAXP = 10;
 const cnt = (d,bid) => { const v=(S.log[d]||{})[bid]; return v? (+v>1? Math.min(+v,MAXP) : 1) : 0; };
 const isPrimal = k => BTN.some(b=>b.id===k);
 const pkeys = d => Object.keys(S.log[d]||{}).filter(isPrimal);
@@ -550,7 +550,7 @@ function boardHtml(t){
   return `<div class="board">${LEVELS.map(([lv,nm,nos])=>`<div class="lh">${lv} · ${nm}</div><div class="brow c${nos.length}">${nos.map(no=>{
       const b=BTN.find(x=>x.no===no), td=did(t,b.id), wk=litIn(b.id,ws,t), lw=lwr&&litIn(b.id,lwr[0],lwr[1]), L=lvNo(no);
       return `<button class="bc ${td?'td':wk?'on':lw?'lw':''}" data-bb="${b.id}"><span class="bi">${td?'🔥':b.icon}${cnt(t,b.id)>1?'<em class="x2">×'+cnt(t,b.id)+'</em>':''}</span><span class="bn">${SHORT[no]||b.name}${rec.includes(b.id)?' ⭐':''}</span><span class="bs">${lvOf(b.id)?'📖 ':'⏱ '}${esc(stepOf(b.id)[0])}${b.wk?`<br><b style="color:var(--or2)">이번 주 ${weekDone(b.id)}번 · ${b.wk}</b>`:''}</span><span class="bl">Lv.${L.lv}</span><i style="width:${Math.round(L.pct*100)}%"></i></button>`; }).join('')}</div>`).join('')}
-    <div class="muted small" style="text-align:center;margin-top:8px">${t===today()?'':'📅 '+dayLabel(t)+' 기록 · '}탭하면 기록 (하루 2번까지) · 꾹 누르면 할 것 고르기·타이머 · ⭐ 습관 쌓기${lwr?' · 점선 = 지난주엔 켰던 버튼':''}</div></div>`;
+    <div class="muted small" style="text-align:center;margin-top:8px">${t===today()?'':'📅 '+dayLabel(t)+' 기록 · '}탭하면 기록 · 한 번 더 탭하면 한 것 추가 · 꾹 누르면 할 것 고르기·타이머 · ⭐ 습관 쌓기${lwr?' · 점선 = 지난주엔 켰던 버튼':''}</div></div>`;
 }
 function bindBoard(){
   document.querySelectorAll('#app [data-bb]').forEach(el=>{ let tm=0, long=false;
@@ -573,8 +573,8 @@ function bindBoard(){
     ${sec(1,'📖 원시인 목표')}
     ${sec(0,'⏱ 쉬운 버전 · 『아주 작은 습관의 힘』 2분 규칙')}
     ${stepOf(b.id)[1]>=15?`<button class="btn ghost" style="margin-top:6px" data-tm="1">⏱ ${optLabel(stepOf(b.id)[1])} 타이머로 하기</button>`:''}
-    ${cnt(t,b.id)<MAXP?`<button class="btn" style="margin-top:8px" data-k="1">${d?`한 번 더 했어요 🔥 (${dayLabel(t)} ${cnt(t,b.id)}번째 → ${cnt(t,b.id)+1}번째)`:(t===today()?'했어요 🔥':`${dayLabel(t)} 했어요 🔥`)}</button>`:`<div class="muted small" style="text-align:center;margin-top:10px">✓ ${dayLabel(t)} ${MAXP}번 다 했어요</div>`}
-    ${d?`<button class="btn ghost" style="margin-top:6px" data-un="1">${dayLabel(t)} 기록 지우기 (${cnt(t,b.id)}번)</button>`:''}`);
+    <button class="btn" style="margin-top:8px" data-k="1">${d?`✓ ${dayLabel(t)} ${cnt(t,b.id)}개 했어요 · 더 추가하기`:(t===today()?'했어요 🔥':`${dayLabel(t)} 했어요 🔥`)}</button>
+    ${d?`<button class="btn ghost" style="margin-top:6px" data-un="1">${dayLabel(t)} 기록 지우기</button>`:''}`);
   const pick=(l,v)=>{ S.ch=S.ch||{}; S.ch[b.id+l]=v; const up=l!==cur; S.lv[b.id]=l; save(); render(); m.remove(); btnSheet(no);
     if(up) toast(l?'📖 원시인 목표로 바꿨어요.':'⏱ 쉬운 버전으로 바꿨어요. 작게라도 매일이 이겨요.'); };
   m.querySelectorAll('[data-o]').forEach(e=>e.onclick=()=>{ const [l,i]=e.dataset.o.split(':').map(Number); pick(l,i); });
@@ -597,16 +597,36 @@ function moreFor(t){
 }
 
 /* ---------- 기록 ---------- */
-function unact(bid){ const d=curDay(); if(!S.log[d]) return; delete S.log[d][bid]; if(!Object.keys(S.log[d]).length) delete S.log[d]; save(); render(); toast('기록을 지웠어요'); }
-function act(bid){
+function unact(bid){ const d=curDay(); if(!S.log[d]) return; delete S.log[d][bid]; if(!Object.keys(S.log[d]).length) delete S.log[d];
+  if(S.it&&S.it[d]){ delete S.it[d][bid]; if(!Object.keys(S.it[d]).length) delete S.it[d]; } save(); render(); toast('기록을 지웠어요'); }
+/* 그날 이 버튼에서 한 것들 (옛 기록은 이름이 없어서 지금 고른 것으로 봄) */
+function doneItems(d,bid){ const a=((S.it||{})[d]||{})[bid]; if(a&&a.length) return a.slice(); return cnt(d,bid)? [stepOf(bid)[0]] : []; }
+/* 이미 한 버튼을 다시 탭하면: 이 버튼의 할 것 목록에서 오늘 한 것을 더 고르기 */
+function doneSheet(bid){
+  const b=btn(bid), d=curDay(), items=doneItems(d,bid), ch=S.ch||{};
+  const all=[]; [1,0].forEach(l=>{ const my=ch[bid+l]; if(typeof my==='string'&&my) all.push(my); (b.opts? b.opts[l] : [b.steps[l]]).forEach(o=>all.push(o[0])); });
+  items.forEach(x=>all.push(x)); const list=[...new Set(all)];
+  const m=sheet(`<h3>${b.icon} ${dayLabel(d)} ${esc(b.name)}에서 한 것</h3>
+    <p class="muted small" style="margin:4px 0 12px">한 것을 모두 눌러 주세요. 하나에 한 표씩 쌓여요.</p>
+    ${list.map((x,i)=>{ const on=items.includes(x); return `<button class="vopt ${on?'sel':''}" data-i="${i}"><b>${on?'✓ ':'＋ '}${esc(x)}</b></button>`; }).join('')}
+    <button class="vopt" data-new="1"><b>✏️ 다른 것 직접 쓰기</b></button>
+    <button class="btn" style="margin-top:10px" data-ok="1">다 했어요 · 오늘 ${items.length}개</button>`);
+  const setItems=a=>{ if(!a.length){ m.remove(); unact(bid); return; } S.it=S.it||{}; S.it[d]=S.it[d]||{}; S.it[d][bid]=a; S.log[d]=S.log[d]||{}; S.log[d][bid]=Math.min(a.length,MAXP); save(); render(); };
+  const toggle=x=>{ const cur=doneItems(d,bid);
+    if(cur.includes(x)){ if(cur.length===1 && !confirm(`${b.name} ${dayLabel(d)} 기록을 지울까요?`)) return; setItems(cur.filter(y=>y!==x)); }
+    else { if(cur.length>=MAXP) return toast(`하루 ${MAXP}개까지예요`); S.it=S.it||{}; S.it[d]=S.it[d]||{}; S.it[d][bid]=cur.concat(x); act(bid, x); }
+    if(document.body.contains(m)){ m.remove(); doneSheet(bid); } };
+  m.querySelectorAll('[data-i]').forEach(e=>e.onclick=()=>toggle(list[+e.dataset.i]));
+  m.querySelector('[data-new]').onclick=()=>{ const v=prompt('무엇을 했나요? (짧게)'); if(v&&v.trim()) toggle(v.trim().slice(0,30)); };
+  m.querySelector('[data-ok]').onclick=()=>m.remove();
+}
+function act(bid, extra){
   const d=curDay(), past=d!==today(); S.log[d]=S.log[d]||{};
   const c0=cnt(d,bid);
-  if(c0>=MAXP){
-    if(!confirm(`${btn(bid).icon} ${btn(bid).name} ${dayLabel(d)} ${c0}번 기록을 지울까요?`)) return;
-    unact(bid); return;
-  }
+  if(c0 && !extra){ doneSheet(bid); return; }
   const wasLit=fired(d), no=noOf(bid), lv0=no?lvNo(no).lv:0, man0=manOf(totalActs());
   S.log[d][bid]=c0+1;
+  if(!extra){ S.it=S.it||{}; S.it[d]=S.it[d]||{}; S.it[d][bid]=[stepOf(bid)[0]]; }
   const first=!wasLit && fired(d), back=first && isBack(d), lv1=no?lvNo(no).lv:0;
   save(); render();
   if(navigator.vibrate) navigator.vibrate(first?[40,50,90]:30);
@@ -615,7 +635,7 @@ function act(bid){
   if(past) toast(`📅 <b>${dayLabel(d)}</b> 기록에 넣었어요${first?' · 그날 불이 켜졌어요 🔥':''}<br>${v}`);
   else if(back) toast(`🔥 <b>다시 왔어요</b><br>${v}`);
   else if(first) toast(`🔥 <b>오늘 불이 켜졌어요</b><br>${v}`);
-  else if(c0) toast(`🔥🔥 <b>오늘 두 번째!</b> 한 번 더 누르면 기록을 지울 수 있어요<br>${v}`);
+  else if(c0) toast(`🔥 <b>${esc(extra)}</b> 추가! 오늘 ${btn(bid).name} ${c0+1}개<br>${v}`);
   else toast(v);
   if(first && fireIn66()===GOAL && dayNum(d)<=TOTAL) setTimeout(goalPop, 700);
   else if(manOf(totalActs())>man0) setTimeout(()=>manPop(manOf(totalActs())), 500);
@@ -1009,7 +1029,7 @@ async function testNotify(){
 
 render();
 /* 홈 화면 앱은 다시 열어도 예전 코드가 메모리에 남아 있음 → 새 버전이 올라왔으면 저절로 새로고침 */
-const APPV = 'primal-reset-v32';
+const APPV = 'primal-reset-v33';
 async function checkUpdate(){
   try{ const r=await fetch('sw.js?'+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/CACHE = '([^']+)'/);
     if(m && m[1]!==APPV && sessionStorage.getItem('upd')!==m[1]){ sessionStorage.setItem('upd',m[1]);
