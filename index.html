@@ -46,7 +46,7 @@
   .scene{display:flex;align-items:flex-end;justify-content:center;gap:0;height:170px}
   .scene .man{min-width:132px;height:160px;display:flex;align-items:flex-end;justify-content:center;gap:0}
   .wolfimg{display:block;margin-left:-10px;filter:drop-shadow(0 5px 5px rgba(0,0,0,.45));transform-origin:50% 100%}
-  .wolfimg.w1{height:52px} .wolfimg.w2{height:64px} .wolfimg.w3{height:78px} .wolfimg.w4{height:90px} .wolfimg.w5{height:102px}
+  .wolfimg.w1{height:72px} .wolfimg.w2{height:88px} .wolfimg.w3{height:104px} .wolfimg.w4{height:118px} .wolfimg.w5{height:132px}
   .wolfimg.jump{animation:manJump .7s cubic-bezier(.3,1.6,.5,1) 1}
   .popduo{display:flex;align-items:flex-end;justify-content:center;margin:30px auto 8px} .popduo .manimg{margin:0}
   .manimg{max-height:160px;max-width:132px;display:block;filter:drop-shadow(0 6px 6px rgba(0,0,0,.45));transform-origin:50% 100%;cursor:pointer}
@@ -660,7 +660,7 @@ function goalPop(){
 function manPop(i){
   const m=document.createElement('div'); m.className='modal center';
   m.innerHTML=`<div class="pop"><div class="cap" style="color:var(--or2)">원시인이 강해졌어요</div>
-    <div class="popduo"><img class="manimg jump" src="img/caveman-${i+1}.webp" alt="" style="height:200px">${i>=1?`<img class="wolfimg jump" src="img/wolf-${i}.webp" alt="" style="height:${70+i*12}px">`:''}</div>
+    <div class="popduo"><img class="manimg jump" src="img/caveman-${i+1}.webp" alt="" style="height:200px">${i>=1?`<img class="wolfimg jump" src="img/wolf-${i}.webp" alt="" style="height:${92+i*16}px">`:''}</div>
     <h2 style="font-size:24px;font-weight:900;margin-bottom:8px">${i+1}단계 · ${MAN[i][1]}</h2>${i>=1?`<p style="margin:0 0 6px;font-weight:800;color:var(--or2)">🐺 ${i===1?'친구가 생겼어요! ':''}${WOLF[i]}${i===1?'':'로 같이 컸어요'}</p>`:''}
     <p class="muted" style="line-height:1.6;font-size:14px;margin:0 0 16px">원시인에게 ${totalActs()}표를 던졌어요.${MAN[i+1]?`<br>다음 모습까지 ${MAN[i+1][0]-totalActs()}표.`:'<br>완벽한 원시인이 됐어요!'}</p>
     <button class="btn">좋아요</button></div>`;
@@ -737,7 +737,7 @@ function viewMe(){
     <div class="kpi"><div class="v num">${totalActs()}</div><div class="k">원시인에게 던진 표</div></div>
     <div class="kpi"><div class="v num">${weekLit()}</div><div class="k">이번 주 버튼 / 15</div></div></div>`;
   { const v=totalActs(), cur=manOf(v);
-    h+=`<div class="card"><div class="cap">💪 원시인의 변화 · ${v}표</div><div class="manrow">${MAN.map((m,i)=>`<div class="${i<=cur?'got':''}"><img src="img/caveman-${i+1}.webp" alt="">${i?`<img src="img/wolf-${i}.webp" alt="" style="height:${16+i*4}px;margin-top:2px">`:''}<small>${i<=cur?m[1]:m[0]+'표'}</small></div>`).join('')}</div></div>`; }
+    h+=`<div class="card"><div class="cap">💪 원시인의 변화 · ${v}표</div><div class="manrow">${MAN.map((m,i)=>`<div class="${i<=cur?'got':''}"><img src="img/caveman-${i+1}.webp" alt="">${i?`<img src="img/wolf-${i}.webp" alt="" style="height:${22+i*5}px;margin-top:2px">`:''}<small>${i<=cur?m[1]:m[0]+'표'}</small></div>`).join('')}</div></div>`; }
   h+=growthChart();
 
   /* 습관 쌓기 관리 */
@@ -1036,7 +1036,7 @@ async function testNotify(){
 
 render();
 /* 홈 화면 앱은 다시 열어도 예전 코드가 메모리에 남아 있음 → 새 버전이 올라왔으면 저절로 새로고침 */
-const APPV = 'primal-reset-v34';
+const APPV = 'primal-reset-v35';
 async function checkUpdate(){
   try{ const r=await fetch('sw.js?'+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/CACHE = '([^']+)'/);
     if(m && m[1]!==APPV && sessionStorage.getItem('upd')!==m[1]){ sessionStorage.setItem('upd',m[1]);
