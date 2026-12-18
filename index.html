@@ -6,11 +6,11 @@
 <meta name="theme-color" content="#0b0b0b">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="원시인 리셋">
+<meta name="apple-mobile-web-app-title" content="완벽한 원시인">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="icon" href="icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icon-180.png">
-<title>원시인 리셋 · 66일</title>
+<title>완벽한 원시인 · 66일</title>
 <style>
   :root{
     --bg:#0b0b0b; --bg2:#141414; --card:#1a1a1a; --line:#2a2a2a;
@@ -44,7 +44,11 @@
     background:radial-gradient(70% 60% at 62% 78%,rgba(255,90,31,var(--glow,.25)),transparent 70%),linear-gradient(#17100c,#0b0b0b);padding:14px 16px 14px}
   .world.dim{--glow:.08}
   .scene{display:flex;align-items:flex-end;justify-content:center;gap:0;height:170px}
-  .scene .man{width:132px;height:160px;display:flex;align-items:flex-end;justify-content:center}
+  .scene .man{min-width:132px;height:160px;display:flex;align-items:flex-end;justify-content:center;gap:0}
+  .wolfimg{display:block;margin-left:-10px;filter:drop-shadow(0 5px 5px rgba(0,0,0,.45));transform-origin:50% 100%}
+  .wolfimg.w1{height:52px} .wolfimg.w2{height:64px} .wolfimg.w3{height:78px} .wolfimg.w4{height:90px} .wolfimg.w5{height:102px}
+  .wolfimg.jump{animation:manJump .7s cubic-bezier(.3,1.6,.5,1) 1}
+  .popduo{display:flex;align-items:flex-end;justify-content:center;margin:30px auto 8px} .popduo .manimg{margin:0}
   .manimg{max-height:160px;max-width:132px;display:block;filter:drop-shadow(0 6px 6px rgba(0,0,0,.45));transform-origin:50% 100%;cursor:pointer}
   .manimg.s6{animation:manGlow 2.6s ease-in-out infinite}
   .manimg.jump{animation:manJump .7s cubic-bezier(.3,1.6,.5,1) 1}
@@ -498,9 +502,12 @@ function go(t){ tab=t; viewD=null; render(); window.scrollTo(0,0); }
 /* 원시인 6단계 모습: 누적 표(누른 횟수)로 강해짐. 그림은 ChatGPT로 만든 img/caveman-1~6.webp */
 const MAN = [ [0,'지친 현대인'],[20,'몽둥이를 든 원시인'],[60,'돌도끼 원시인'],[120,'창을 든 사냥꾼'],[200,'부족의 전사'],[300,'완벽한 원시인'] ];
 const manOf = v => { let i=0; MAN.forEach((m,k)=>{ if(v>=m[0]) i=k; }); return i; };
-function manHtml(v, lit){ const i=manOf(v); return `<img class="manimg ${i===5?'s6':''}" src="img/caveman-${i+1}.webp" alt="${MAN[i][1]}" style="opacity:${lit?1:.75}" onclick="manJump()">`; }
+/* 늑대 친구: 원시인 2단계(몽둥이)부터 옆에 나타나서 같이 커짐 (wolf-1 아기 늑대 → wolf-5 우두머리 늑대) */
+const WOLF = ['','아기 늑대','장난꾸러기 강아지 늑대','젊은 늑대','전사 늑대','우두머리 늑대'];
+const wolfImg = (i,cls='') => i>=1? `<img class="wolfimg w${i} ${cls}" src="img/wolf-${i}.webp" alt="${WOLF[i]}">` : '';
+function manHtml(v, lit){ const i=manOf(v); return `<img class="manimg ${i===5?'s6':''}" src="img/caveman-${i+1}.webp" alt="${MAN[i][1]}" style="opacity:${lit?1:.75}" onclick="manJump()">${wolfImg(i)}`; }
 /* 원시인 깡충: 탭하거나 버튼을 누르면 */
-function manJump(){ const e=document.querySelector('#world .manimg'); if(!e) return; e.classList.remove('jump'); void e.offsetWidth; e.classList.add('jump'); setTimeout(()=>e.classList.remove('jump'),750); }
+function manJump(){ document.querySelectorAll('#world .manimg, #world .wolfimg').forEach((e,k)=>setTimeout(()=>{ e.classList.remove('jump'); void e.offsetWidth; e.classList.add('jump'); setTimeout(()=>e.classList.remove('jump'),750); }, k*140)); }
 function worldHtml(t){
   const all=firedDates().length, st=stageOf(all), lit=fired(t), n66=fireIn66(), next=STAGES[st+1], frac=next? (all-STAGES[st][0])/(next[0]-STAGES[st][0]) : 0;
   return `<div class="world ${lit?'':'dim'}" id="world">
@@ -653,8 +660,8 @@ function goalPop(){
 function manPop(i){
   const m=document.createElement('div'); m.className='modal center';
   m.innerHTML=`<div class="pop"><div class="cap" style="color:var(--or2)">원시인이 강해졌어요</div>
-    <img class="manimg jump" src="img/caveman-${i+1}.webp" alt="" style="height:200px">
-    <h2 style="font-size:24px;font-weight:900;margin-bottom:8px">${i+1}단계 · ${MAN[i][1]}</h2>
+    <div class="popduo"><img class="manimg jump" src="img/caveman-${i+1}.webp" alt="" style="height:200px">${i>=1?`<img class="wolfimg jump" src="img/wolf-${i}.webp" alt="" style="height:${70+i*12}px">`:''}</div>
+    <h2 style="font-size:24px;font-weight:900;margin-bottom:8px">${i+1}단계 · ${MAN[i][1]}</h2>${i>=1?`<p style="margin:0 0 6px;font-weight:800;color:var(--or2)">🐺 ${i===1?'친구가 생겼어요! ':''}${WOLF[i]}${i===1?'':'로 같이 컸어요'}</p>`:''}
     <p class="muted" style="line-height:1.6;font-size:14px;margin:0 0 16px">원시인에게 ${totalActs()}표를 던졌어요.${MAN[i+1]?`<br>다음 모습까지 ${MAN[i+1][0]-totalActs()}표.`:'<br>완벽한 원시인이 됐어요!'}</p>
     <button class="btn">좋아요</button></div>`;
   document.body.appendChild(m); m.querySelector('.btn').onclick=()=>m.remove();
@@ -730,7 +737,7 @@ function viewMe(){
     <div class="kpi"><div class="v num">${totalActs()}</div><div class="k">원시인에게 던진 표</div></div>
     <div class="kpi"><div class="v num">${weekLit()}</div><div class="k">이번 주 버튼 / 15</div></div></div>`;
   { const v=totalActs(), cur=manOf(v);
-    h+=`<div class="card"><div class="cap">💪 원시인의 변화 · ${v}표</div><div class="manrow">${MAN.map((m,i)=>`<div class="${i<=cur?'got':''}"><img src="img/caveman-${i+1}.webp" alt=""><small>${i<=cur?m[1]:m[0]+'표'}</small></div>`).join('')}</div></div>`; }
+    h+=`<div class="card"><div class="cap">💪 원시인의 변화 · ${v}표</div><div class="manrow">${MAN.map((m,i)=>`<div class="${i<=cur?'got':''}"><img src="img/caveman-${i+1}.webp" alt="">${i?`<img src="img/wolf-${i}.webp" alt="" style="height:${16+i*4}px;margin-top:2px">`:''}<small>${i<=cur?m[1]:m[0]+'표'}</small></div>`).join('')}</div></div>`; }
   h+=growthChart();
 
   /* 습관 쌓기 관리 */
@@ -1004,10 +1011,10 @@ async function toggleNotify(){
     return;
   }
   if(!pushOK()){ alert(isIOS()
-    ? '아이폰은 Safari에서 공유 버튼 → "홈 화면에 추가"로 설치한 앱에서만 알림을 켤 수 있어요.\n홈 화면의 원시인 리셋 아이콘으로 열어서 다시 눌러 주세요. (iOS 16.4 이상)'
+    ? '아이폰은 Safari에서 공유 버튼 → "홈 화면에 추가"로 설치한 앱에서만 알림을 켤 수 있어요.\n홈 화면의 완벽한 원시인 아이콘으로 열어서 다시 눌러 주세요. (iOS 16.4 이상)'
     : '이 브라우저는 알림을 지원하지 않아요.'); return; }
   const perm = await Notification.requestPermission();
-  if(perm!=='granted'){ alert('알림이 허용되지 않았어요.\n아이폰 설정 → 알림 → 원시인 리셋에서 허용한 뒤 다시 눌러 주세요.'); return; }
+  if(perm!=='granted'){ alert('알림이 허용되지 않았어요.\n아이폰 설정 → 알림 → 완벽한 원시인에서 허용한 뒤 다시 눌러 주세요.'); return; }
   try{
     const reg=await navigator.serviceWorker.ready;
     const sub=(await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({userVisibleOnly:true, applicationServerKey:b64u(VAPID)});
@@ -1029,7 +1036,7 @@ async function testNotify(){
 
 render();
 /* 홈 화면 앱은 다시 열어도 예전 코드가 메모리에 남아 있음 → 새 버전이 올라왔으면 저절로 새로고침 */
-const APPV = 'primal-reset-v33';
+const APPV = 'primal-reset-v34';
 async function checkUpdate(){
   try{ const r=await fetch('sw.js?'+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/CACHE = '([^']+)'/);
     if(m && m[1]!==APPV && sessionStorage.getItem('upd')!==m[1]){ sessionStorage.setItem('upd',m[1]);

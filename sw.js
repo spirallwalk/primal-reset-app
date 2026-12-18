@@ -1,6 +1,6 @@
 // 오프라인에서도 열리도록 앱 파일을 캐시합니다.
-const CACHE = 'primal-reset-v33';
-const FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icon-180.png', './icon-192.png', './icon-512.png', './img/caveman-1.webp', './img/caveman-2.webp', './img/caveman-3.webp', './img/caveman-4.webp', './img/caveman-5.webp', './img/caveman-6.webp'];
+const CACHE = 'primal-reset-v34';
+const FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icon-180.png', './icon-192.png', './icon-512.png', './img/caveman-1.webp', './img/caveman-2.webp', './img/caveman-3.webp', './img/caveman-4.webp', './img/caveman-5.webp', './img/caveman-6.webp', './img/wolf-1.webp', './img/wolf-2.webp', './img/wolf-3.webp', './img/wolf-4.webp', './img/wolf-5.webp'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
@@ -24,7 +24,7 @@ self.addEventListener('fetch', e => {
 self.addEventListener('push', e => {
   let d = {};
   try { d = e.data.json(); } catch (_) { d = { body: e.data ? e.data.text() : '' }; }
-  e.waitUntil(self.registration.showNotification(d.title || '원시인 리셋', {
+  e.waitUntil(self.registration.showNotification(d.title || '완벽한 원시인', {
     body: d.body || '', icon: 'icon-192.png', badge: 'icon-192.png', tag: d.tag || 'primal', data: { url: d.url || './index.html' }
   }));
 });
